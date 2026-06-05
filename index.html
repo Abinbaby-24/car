@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APEX — Born to Move</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --red: #e8001d;
+    --red-dim: #7a0010;
+    --white: #f5f2ee;
+    --offwhite: #d8d4ce;
+    --black: #08070a;
+    --dark: #0e0d11;
+    --mid: #1a1820;
+    --glass: rgba(255,255,255,0.04);
+    --glass-border: rgba(255,255,255,0.08);
+  }
+
+  html { scroll-behavior: auto; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* ── CURSOR ── */
+  #cursor {
+    width: 12px; height: 12px;
+    background: var(--red);
+    border-radius: 50%;
+    position: fixed; top: 0; left: 0;
+    pointer-events: none; z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: transform 0.15s ease, width 0.2s, height 0.2s, background 0.2s;
+    mix-blend-mode: normal;
+  }
+  #cursor-ring {
+    width: 36px; height: 36px;
+    border: 1px solid rgba(232,0,29,0.5);
+    border-radius: 50%;
+    position: fixed; top: 0; left: 0;
+    pointer-events: none; z-index: 9998;
+    transform: translate(-50%,-50%);
+    transition: transform 0.35s ease, width 0.3s, height 0.3s;
+  }
+  body:has(a:hover) #cursor,
+  body:has(button:hover) #cursor { width: 20px; height: 20px; background: var(--white); }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 1.5rem 3rem;
+    display: flex; align-items: center; justify-content: space-between;
+    transition: background 0.4s, backdrop-filter 0.4s;
+  }
+  nav.scrolled {
+    background: rgba(8,7,10,0.7);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .logo {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: clamp(1.1rem, 2vw, 1.4rem);
+    letter-spacing: 0.2em;
+    color: var(--white);
+    text-decoration: none;
+  }
+  .logo span { color: var(--red); }
+  .nav-links {
+    display: flex; gap: 2.5rem; list-style: none;
+  }
+  .nav-links a {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--offwhite);
+    text-decoration: none;
+    transition: color 0.2s;
+    position: relative;
+  }
+  .nav-links a::after {
+    content: '';
+    position: absolute; bottom: -4px; left: 0;
+    width: 0; height: 1px;
+    background: var(--red);
+    transition: width 0.3s;
+  }
+  .nav-links a:hover { color: var(--white); }
+  .nav-links a:hover::after { width: 100%; }
+  .nav-cta {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--red);
+    border: 1px solid var(--red);
+    padding: 0.55rem 1.2rem;
+    text-decoration: none;
+    transition: background 0.25s, color 0.25s;
+  }
+  .nav-cta:hover { background: var(--red); color: var(--white); }
+
+  /* hamburger */
+  .hamburger {
+    display: none; flex-direction: column; gap: 5px;
+    background: none; border: none; cursor: none; padding: 4px;
+  }
+  .hamburger span {
+    display: block; width: 24px; height: 1.5px;
+    background: var(--white);
+    transition: transform 0.3s, opacity 0.3s;
+  }
+  .hamburger.open span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
+  .hamburger.open span:nth-child(2) { opacity: 0; }
+  .hamburger.open span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
+
+  /* mobile menu */
+  .mobile-menu {
+    display: none; position: fixed; inset: 0; z-index: 90;
+    background: rgba(8,7,10,0.97);
+    flex-direction: column; align-items: center; justify-content: center;
+    gap: 2.5rem;
+  }
+  .mobile-menu.open { display: flex; }
+  .mobile-menu a {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 8vw, 4rem);
+    letter-spacing: 0.1em;
+    color: var(--white);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .mobile-menu a:hover { color: var(--red); }
+
+  /* ── HERO ── */
+  #hero {
+    position: relative;
+    height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+
+  /* scroll-driver: tall spacer */
+  #scroll-driver {
+    position: relative;
+    height: 500vh;
+  }
+  #hero-sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* canvas frame sequence */
+  #hero-canvas {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    opacity: 0.85;
+  }
+  /* loading overlay */
+  #frame-loader {
+    position: absolute; inset: 0; z-index: 10;
+    background: var(--black);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 1.2rem;
+    transition: opacity 0.6s ease;
+  }
+  #frame-loader.hidden { opacity: 0; pointer-events: none; }
+  .loader-bar-wrap {
+    width: 200px; height: 1px;
+    background: rgba(255,255,255,0.1);
+  }
+  .loader-bar {
+    height: 100%; width: 0%;
+    background: var(--red);
+    transition: width 0.2s linear;
+  }
+  .loader-pct {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.6rem; letter-spacing: 0.3em;
+    color: rgba(255,255,255,0.4);
+  }
+
+  /* vignette */
+  .vignette {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 50%, transparent 30%, rgba(8,7,10,0.7) 100%),
+      linear-gradient(to bottom, rgba(8,7,10,0.4) 0%, transparent 20%, transparent 70%, rgba(8,7,10,0.9) 100%);
+    pointer-events: none; z-index: 2;
+  }
+
+  /* hero content */
+  .hero-content {
+    position: relative; z-index: 3;
+    text-align: center;
+    padding: 0 1.5rem;
+    transform: translateY(0);
+    transition: opacity 0.2s;
+  }
+  .hero-eyebrow {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(0.55rem, 1.2vw, 0.7rem);
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--red);
+    margin-bottom: 1.2rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.3s forwards;
+  }
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 16vw, 14rem);
+    line-height: 0.88;
+    letter-spacing: 0.03em;
+    color: var(--white);
+    opacity: 0;
+    animation: fadeUp 0.9s 0.5s forwards;
+  }
+  .hero-title em {
+    font-style: normal;
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--white);
+  }
+  .hero-sub {
+    font-size: clamp(0.75rem, 1.5vw, 0.9rem);
+    font-weight: 300;
+    letter-spacing: 0.12em;
+    color: var(--offwhite);
+    margin-top: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.7s forwards;
+  }
+  .hero-actions {
+    margin-top: 2.5rem;
+    display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.9s forwards;
+  }
+  .btn-primary {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    background: var(--red);
+    color: var(--white);
+    border: none;
+    padding: 0.9rem 2.2rem;
+    cursor: none;
+    text-decoration: none;
+    transition: background 0.25s, transform 0.2s;
+    display: inline-block;
+  }
+  .btn-primary:hover { background: #c0001a; transform: translateY(-2px); }
+  .btn-ghost {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    background: transparent;
+    color: var(--white);
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 0.9rem 2.2rem;
+    cursor: none;
+    text-decoration: none;
+    transition: border-color 0.25s, transform 0.2s;
+    display: inline-block;
+  }
+  .btn-ghost:hover { border-color: var(--white); transform: translateY(-2px); }
+
+  /* scroll indicator */
+  .scroll-hint {
+    position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+    z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    opacity: 0; animation: fadeUp 1s 1.2s forwards;
+  }
+  .scroll-hint span {
+    font-size: 0.6rem; letter-spacing: 0.35em; text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+  }
+  .scroll-line {
+    width: 1px; height: 40px; background: linear-gradient(to bottom, rgba(255,255,255,0.4), transparent);
+    animation: scrollPulse 1.8s ease-in-out infinite;
+  }
+  @keyframes scrollPulse {
+    0%, 100% { transform: scaleY(1); opacity: 1; }
+    50% { transform: scaleY(0.5); opacity: 0.3; }
+  }
+
+  /* progress bar */
+  .video-progress {
+    position: absolute; bottom: 0; left: 0;
+    height: 2px; background: var(--red);
+    width: 0%; z-index: 5;
+    transition: width 0.1s linear;
+  }
+
+  /* ── SPECS STRIP ── */
+  .specs-strip {
+    background: var(--dark);
+    border-top: 1px solid var(--glass-border);
+    border-bottom: 1px solid var(--glass-border);
+    padding: 2rem 3rem;
+    display: flex; justify-content: center; gap: clamp(2rem, 6vw, 5rem);
+    flex-wrap: wrap;
+  }
+  .spec-item { text-align: center; }
+  .spec-value {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1;
+  }
+  .spec-value span { color: var(--red); font-size: 0.6em; }
+  .spec-label {
+    font-size: 0.65rem; letter-spacing: 0.2em;
+    text-transform: uppercase; color: rgba(255,255,255,0.4);
+    margin-top: 0.4rem;
+  }
+
+  /* ── FEATURES SECTION ── */
+  .features {
+    padding: clamp(5rem, 10vh, 9rem) clamp(1.5rem, 5vw, 6rem);
+    max-width: 1400px; margin: 0 auto;
+  }
+  .section-tag {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.6rem; letter-spacing: 0.4em;
+    text-transform: uppercase; color: var(--red);
+    margin-bottom: 1rem;
+  }
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.8rem, 6vw, 5rem);
+    line-height: 1;
+    letter-spacing: 0.04em;
+    color: var(--white);
+    max-width: 18ch;
+    margin-bottom: 4rem;
+  }
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1px;
+    background: var(--glass-border);
+  }
+  .feature-card {
+    background: var(--dark);
+    padding: 2.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.3s;
+  }
+  .feature-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0;
+    width: 3px; height: 0;
+    background: var(--red);
+    transition: height 0.4s;
+  }
+  .feature-card:hover { background: var(--mid); }
+  .feature-card:hover::before { height: 100%; }
+  .feature-icon {
+    font-size: 1.8rem; margin-bottom: 1.2rem;
+    display: block;
+  }
+  .feature-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.75rem; letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--white); margin-bottom: 0.8rem;
+  }
+  .feature-desc {
+    font-size: 0.85rem; line-height: 1.7;
+    color: rgba(255,255,255,0.5); font-weight: 300;
+  }
+  .feature-num {
+    position: absolute; top: 2rem; right: 2rem;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.6rem; color: rgba(255,255,255,0.1);
+    letter-spacing: 0.2em;
+  }
+
+  /* ── DETAIL SECTION ── */
+  .detail {
+    padding: clamp(5rem, 10vh, 9rem) clamp(1.5rem, 5vw, 6rem);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem; align-items: center;
+    max-width: 1400px; margin: 0 auto;
+  }
+  .detail-visual {
+    position: relative;
+    aspect-ratio: 4/3;
+    background: var(--mid);
+    overflow: hidden;
+  }
+  .detail-visual img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    filter: grayscale(30%) contrast(1.1);
+    transition: filter 0.4s, transform 0.6s;
+  }
+  .detail-visual:hover img { filter: grayscale(0%) contrast(1.2); transform: scale(1.03); }
+  .detail-visual::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, transparent 60%, rgba(232,0,29,0.15) 100%);
+  }
+  .corner-mark {
+    position: absolute;
+    width: 20px; height: 20px;
+    z-index: 2;
+  }
+  .corner-mark.tl { top: 12px; left: 12px; border-top: 2px solid var(--red); border-left: 2px solid var(--red); }
+  .corner-mark.br { bottom: 12px; right: 12px; border-bottom: 2px solid var(--red); border-right: 2px solid var(--red); }
+  .detail-body { padding: 1rem 0; }
+  .detail-body .section-title { margin-bottom: 1.5rem; }
+  .detail-body p {
+    font-size: clamp(0.85rem, 1.4vw, 0.95rem);
+    line-height: 1.9; color: rgba(255,255,255,0.55);
+    font-weight: 300; max-width: 45ch;
+    margin-bottom: 2.5rem;
+  }
+  .stat-row {
+    display: flex; gap: 3rem; margin-bottom: 2.5rem; flex-wrap: wrap;
+  }
+  .stat { }
+  .stat-n {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.5rem, 2.5vw, 2rem);
+    font-weight: 700; color: var(--white);
+  }
+  .stat-n sup { font-size: 0.5em; color: var(--red); }
+  .stat-l {
+    font-size: 0.65rem; letter-spacing: 0.2em;
+    text-transform: uppercase; color: rgba(255,255,255,0.35);
+    margin-top: 0.2rem;
+  }
+
+  /* ── MARQUEE ── */
+  .marquee-wrap {
+    overflow: hidden;
+    border-top: 1px solid var(--glass-border);
+    border-bottom: 1px solid var(--glass-border);
+    padding: 1.2rem 0;
+    background: var(--dark);
+  }
+  .marquee-track {
+    display: flex; width: max-content;
+    animation: marquee 18s linear infinite;
+  }
+  .marquee-item {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    letter-spacing: 0.06em;
+    padding: 0 2rem;
+    color: rgba(255,255,255,0.12);
+    white-space: nowrap;
+  }
+  .marquee-item.accent { color: var(--red); }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* ── CTA SECTION ── */
+  .cta-section {
+    padding: clamp(5rem, 12vh, 10rem) clamp(1.5rem, 5vw, 6rem);
+    text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .cta-section::before {
+    content: 'APEX';
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(10rem, 30vw, 24rem);
+    color: rgba(255,255,255,0.025);
+    letter-spacing: 0.05em;
+    pointer-events: none; white-space: nowrap;
+  }
+  .cta-section .section-tag { justify-content: center; display: block; }
+  .cta-section .section-title {
+    max-width: 22ch; margin: 0 auto 2rem;
+    text-align: center;
+  }
+  .cta-section p {
+    font-size: 0.9rem; color: rgba(255,255,255,0.45);
+    max-width: 40ch; margin: 0 auto 3rem;
+    line-height: 1.8; font-weight: 300;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--dark);
+    border-top: 1px solid var(--glass-border);
+    padding: 3rem clamp(1.5rem, 5vw, 6rem);
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 1.5rem;
+  }
+  .footer-logo {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900; font-size: 1rem;
+    letter-spacing: 0.2em; color: var(--white);
+  }
+  .footer-logo span { color: var(--red); }
+  .footer-links {
+    display: flex; gap: 2rem; list-style: none; flex-wrap: wrap;
+  }
+  .footer-links a {
+    font-size: 0.7rem; letter-spacing: 0.15em;
+    text-transform: uppercase; color: rgba(255,255,255,0.35);
+    text-decoration: none; transition: color 0.2s;
+  }
+  .footer-links a:hover { color: var(--white); }
+  .footer-copy {
+    font-size: 0.65rem; color: rgba(255,255,255,0.2);
+    letter-spacing: 0.1em;
+  }
+
+  /* ── KEYFRAMES ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    nav { padding: 1.2rem 1.5rem; }
+    .nav-links, .nav-cta { display: none; }
+    .hamburger { display: flex; }
+    .detail { grid-template-columns: 1fr; gap: 2.5rem; }
+    .detail-visual { aspect-ratio: 16/9; }
+  }
+  @media (max-width: 600px) {
+    .specs-strip { gap: 1.5rem 3rem; padding: 1.8rem 1.5rem; }
+    .features { padding: 4rem 1.5rem; }
+    .hero-title { font-size: clamp(4rem, 20vw, 7rem); }
+    footer { flex-direction: column; align-items: flex-start; gap: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- NAV -->
+<nav id="navbar">
+  <a href="#" class="logo">APE<span>X</span></a>
+  <ul class="nav-links">
+    <li><a href="#performance">Performance</a></li>
+    <li><a href="#design">Design</a></li>
+    <li><a href="#tech">Technology</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <a href="#contact" class="nav-cta">Configure</a>
+  <button class="hamburger" id="hamburger" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- MOBILE MENU -->
+<div class="mobile-menu" id="mobile-menu">
+  <a href="#performance" class="menu-link">Performance</a>
+  <a href="#design" class="menu-link">Design</a>
+  <a href="#tech" class="menu-link">Technology</a>
+  <a href="#contact" class="menu-link">Configure</a>
+</div>
+
+<!-- HERO — SCROLL DRIVER -->
+<section id="scroll-driver">
+  <div id="hero-sticky">
+    <canvas id="hero-canvas"></canvas>
+
+    <!-- Loading overlay -->
+    <div id="frame-loader">
+      <div class="loader-pct" id="loader-pct">LOADING · 0%</div>
+      <div class="loader-bar-wrap"><div class="loader-bar" id="loader-bar"></div></div>
+    </div>
+
+    <div class="vignette"></div>
+
+    <div class="hero-content">
+      <p class="hero-eyebrow">2025 · Apex Series · Limited Edition</p>
+      <h1 class="hero-title">SATHANAM<br>PWOLI  <em>ALEEEE..</em></h1>
+      <p class="hero-sub"></p>
+      <div class="hero-actions">
+        <a href="#performance" class="btn-primary">Discover More</a>
+        <a href="#contact" class="btn-ghost">Configure Yours</a>
+      </div>
+    </div>
+
+    <div class="scroll-hint">
+      <span>Scroll</span>
+      <div class="scroll-line"></div>
+    </div>
+
+    <div class="video-progress" id="video-progress"></div>
+  </div>
+</section>
+
+<!-- SPECS STRIP -->
+<div class="specs-strip">
+  <div class="spec-item">
+    <div class="spec-value">720<span>hp</span></div>
+    <div class="spec-label">Peak Power</div>
+  </div>
+  <div class="spec-item">
+    <div class="spec-value">2.8<span>s</span></div>
+    <div class="spec-label">0–100 km/h</div>
+  </div>
+  <div class="spec-item">
+    <div class="spec-value">330<span>km/h</span></div>
+    <div class="spec-label">Top Speed</div>
+  </div>
+  <div class="spec-item">
+    <div class="spec-value">1,380<span>kg</span></div>
+    <div class="spec-label">Dry Weight</div>
+  </div>
+  <div class="spec-item">
+    <div class="spec-value">48:52</div>
+    <div class="spec-label">Weight Balance</div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="features" id="performance">
+  <p class="section-tag">// Engineering</p>
+  <h2 class="section-title">Engineered at the Limit</h2>
+  <div class="features-grid">
+    <div class="feature-card">
+      <span class="feature-icon">⚡</span>
+      <span class="feature-num">01</span>
+      <h3 class="feature-title">Hybrid Powerplant</h3>
+      <p class="feature-desc">Twin-turbocharged V8 paired with a 150 kW electric motor. Instantaneous torque vectoring across all four wheels for surgical precision.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🏁</span>
+      <span class="feature-num">02</span>
+      <h3 class="feature-title">Active Aero</h3>
+      <p class="feature-desc">Adaptive rear wing and front splitter generate up to 400 kg of downforce at top speed — reacting to conditions in 8 milliseconds.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🔧</span>
+      <span class="feature-num">03</span>
+      <h3 class="feature-title">Carbon Monocell</h3>
+      <p class="feature-desc">Full carbon fibre tub construction. Rigidity without mass. The structure that lets every suspension input translate directly to sensation.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🎛️</span>
+      <span class="feature-num">04</span>
+      <h3 class="feature-title">Adaptive Chassis</h3>
+      <p class="feature-desc">Four-corner active suspension with real-time road surface mapping. Ride comfort or race grip — the choice is instant.</p>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-wrap">
+  <div class="marquee-track">
+    <span class="marquee-item">PERFORMANCE</span>
+    <span class="marquee-item accent">●</span>
+    <span class="marquee-item">PRECISION</span>
+    <span class="marquee-item accent">●</span>
+    <span class="marquee-item">POWER</span>
+    <span class="marquee-item accent">●</span>
+    <span class="marquee-item">APEX</span>
+    <span class="marquee-item accent">●</span>
+    <span class="marquee-item">PERFORMANCE</span>
+    <span class="marquee-item accent">●</span>
+    <span class="marquee-item">PRECISION</span>
+    <span class="marquee-item accent">●</span>
+    <span class="marquee-item">POWER</span>
+    <span class="marquee-item accent">●</span>
+    <span class="marquee-item">APEX</span>
+    <span class="marquee-item accent">●</span>
+  </div>
+</div>
+
+<!-- DETAIL SECTION -->
+<section id="design">
+  <div class="detail">
+    <div class="detail-visual">
+      <div class="corner-mark tl"></div>
+      <div class="corner-mark br"></div>
+      <!-- Placeholder image — swap for your car photo -->
+      <svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block;background:#0e0d11">
+        <!-- Side profile silhouette -->
+        <defs>
+          <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#1a1820"/>
+            <stop offset="100%" style="stop-color:#2a2530"/>
+          </linearGradient>
+          <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" style="stop-color:#e8001d;stop-opacity:0.15"/>
+            <stop offset="100%" style="stop-color:#e8001d;stop-opacity:0"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="400" cy="350" rx="380" ry="120" fill="url(#glow)"/>
+        <!-- chassis -->
+        <path d="M100,360 Q140,280 220,255 Q300,230 400,225 Q500,225 580,255 Q640,270 680,310 L700,360 Z" fill="url(#bodyGrad)" stroke="#e8001d" stroke-width="1.5"/>
+        <!-- roof -->
+        <path d="M220,255 Q280,180 380,170 Q460,162 530,185 Q580,200 580,255" fill="#14121a" stroke="#3a3545" stroke-width="1"/>
+        <!-- window -->
+        <path d="M245,255 Q290,200 370,190 Q440,182 505,205 Q540,218 545,255" fill="#1e1c28" stroke="#e8001d" stroke-width="0.8"/>
+        <!-- rear wheel arch -->
+        <circle cx="560" cy="360" r="55" fill="#14121a" stroke="#3a3545" stroke-width="2"/>
+        <circle cx="560" cy="360" r="38" fill="#0a0910" stroke="#e8001d" stroke-width="1.5"/>
+        <circle cx="560" cy="360" r="22" fill="#e8001d" opacity="0.7"/>
+        <!-- front wheel arch -->
+        <circle cx="230" cy="360" r="55" fill="#14121a" stroke="#3a3545" stroke-width="2"/>
+        <circle cx="230" cy="360" r="38" fill="#0a0910" stroke="#e8001d" stroke-width="1.5"/>
+        <circle cx="230" cy="360" r="22" fill="#e8001d" opacity="0.7"/>
+        <!-- ground -->
+        <line x1="80" y1="415" x2="720" y2="415" stroke="#e8001d" stroke-width="0.8" opacity="0.3"/>
+        <!-- headlight -->
+        <path d="M100,330 Q105,315 120,310 L135,325 Q125,335 115,340 Z" fill="#e8001d" opacity="0.8"/>
+        <!-- taillight -->
+        <path d="M680,305 L695,310 Q700,325 695,340 L680,345 Q672,330 672,318 Z" fill="#e8001d" opacity="0.6"/>
+        <!-- APEX watermark -->
+        <text x="400" y="490" text-anchor="middle" font-family="'Bebas Neue', sans-serif" font-size="60" fill="rgba(232,0,29,0.06)" letter-spacing="12">APEX</text>
+      </svg>
+    </div>
+    <div class="detail-body">
+      <p class="section-tag">// Design Philosophy</p>
+      <h2 class="section-title">Form Is Function</h2>
+      <p>Every surface of the Apex has a purpose. Sculpted in concert with the air itself, each line channels airflow, manages pressure, and creates a visual language that speaks of velocity even at a standstill.</p>
+      <div class="stat-row">
+        <div class="stat">
+          <div class="stat-n">400<sup>kg</sup></div>
+          <div class="stat-l">Max Downforce</div>
+        </div>
+        <div class="stat">
+          <div class="stat-n">0.28<sup>Cd</sup></div>
+          <div class="stat-l">Drag Coefficient</div>
+        </div>
+        <div class="stat">
+          <div class="stat-n">7</div>
+          <div class="stat-l">Aero Profiles</div>
+        </div>
+      </div>
+      <a href="#contact" class="btn-primary">Explore the Design</a>
+    </div>
+  </div>
+</section>
+
+<!-- CTA SECTION -->
+<section class="cta-section" id="contact">
+  <p class="section-tag">// Your Apex Awaits</p>
+  <h2 class="section-title">Built for the Few Who Demand Everything</h2>
+  <p>Production is limited to 200 units worldwide. Each car is configured to your exact specification — no two are alike.</p>
+  <a href="mailto:hello@apex.cars" class="btn-primary">Begin Configuration</a>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">APE<span>X</span></div>
+  <ul class="footer-links">
+    <li><a href="#">Performance</a></li>
+    <li><a href="#">Design</a></li>
+    <li><a href="#">Technology</a></li>
+    <li><a href="#">Press</a></li>
+    <li><a href="#">Contact</a></li>
+  </ul>
+  <p class="footer-copy">© 2025 APEX Automotive. All rights reserved.</p>
+</footer>
+
+<script>
+  /* ── CURSOR ── */
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursor-ring');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+  const animCursor = () => {
+    cursor.style.left = mx + 'px'; cursor.style.top = my + 'px';
+    rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+    ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+    requestAnimationFrame(animCursor);
+  };
+  animCursor();
+
+  /* ── NAV SCROLL ── */
+  const navbar = document.getElementById('navbar');
+  window.addEventListener('scroll', () => {
+    navbar.classList.toggle('scrolled', window.scrollY > 50);
+  });
+
+  /* ── HAMBURGER ── */
+  const hamburger = document.getElementById('hamburger');
+  const mobileMenu = document.getElementById('mobile-menu');
+  hamburger.addEventListener('click', () => {
+    hamburger.classList.toggle('open');
+    mobileMenu.classList.toggle('open');
+  });
+  document.querySelectorAll('.menu-link').forEach(l => {
+    l.addEventListener('click', () => {
+      hamburger.classList.remove('open');
+      mobileMenu.classList.remove('open');
+    });
+  });
+
+  /* ══════════════════════════════════════════════
+     SCROLL-DRIVEN FRAME SEQUENCE
+     ══════════════════════════════════════════════
+
+     HOW TO CONFIGURE:
+     -----------------
+     Set FRAME_COUNT to the total number of frames in your /frames/ folder.
+     Set FRAME_EXT  to your image extension: 'jpg', 'png', or 'webp'.
+     Set FRAME_PAD  to the zero-padding width of your filenames.
+
+     Examples:
+       frame001.jpg  → FRAME_PAD = 3, FRAME_PREFIX = 'frame', FRAME_EXT = 'jpg'
+       0001.jpg      → FRAME_PAD = 4, FRAME_PREFIX = '',      FRAME_EXT = 'jpg'
+       frame_0001.webp → FRAME_PAD = 4, FRAME_PREFIX = 'frame_', FRAME_EXT = 'webp'
+  ══════════════════════════════════════════════ */
+
+  const FRAME_COUNT  = 192; // change if you have more/less
+const FRAME_EXT    = 'jpg';
+const FRAME_PAD    = 3;
+const FRAME_PREFIX = 'ezgif-frame-';
+const FRAME_DIR    = 'frames/';
+
+  // ── Canvas setup ──
+  const canvas  = document.getElementById('hero-canvas');
+  const ctx     = canvas.getContext('2d');
+  const driver  = document.getElementById('scroll-driver');
+  const progress = document.getElementById('video-progress');
+  const loader  = document.getElementById('frame-loader');
+  const loaderBar = document.getElementById('loader-bar');
+  const loaderPct = document.getElementById('loader-pct');
+
+  function resizeCanvas() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+    drawFrame(currentFrameIdx);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  // ── Frame path builder ──
+  function framePath(i) {
+    const n = String(i + 1).padStart(FRAME_PAD, '0');
+    return `${FRAME_DIR}${FRAME_PREFIX}${n}.${FRAME_EXT}`;
+  }
+
+  // ── Preload all frames ──
+  const frames = new Array(FRAME_COUNT);
+  let loadedCount = 0;
+  let allLoaded = false;
+  let currentFrameIdx = 0;
+  let targetFrameIdx  = 0;
+  let rafId = null;
+
+  function preloadFrames() {
+    for (let i = 0; i < FRAME_COUNT; i++) {
+      const img = new Image();
+      img.src = framePath(i);
+      img.onload = img.onerror = () => {
+        loadedCount++;
+        const pct = Math.round((loadedCount / FRAME_COUNT) * 100);
+        loaderBar.style.width = pct + '%';
+        loaderPct.textContent = `LOADING · ${pct}%`;
+        if (loadedCount === FRAME_COUNT) {
+          allLoaded = true;
+          loader.classList.add('hidden');
+          resizeCanvas();
+          drawFrame(0);
+          if (!rafId) rafId = requestAnimationFrame(tick);
+        }
+      };
+      frames[i] = img;
+    }
+  }
+
+  // ── Draw a single frame, cover-fit ──
+  function drawFrame(idx) {
+    if (!allLoaded) return;
+    const img = frames[Math.max(0, Math.min(FRAME_COUNT - 1, Math.round(idx)))];
+    if (!img || !img.complete || !img.naturalWidth) return;
+    const cw = canvas.width, ch = canvas.height;
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const scale = Math.max(cw / iw, ch / ih);
+    const dw = iw * scale, dh = ih * scale;
+    const dx = (cw - dw) / 2, dy = (ch - dh) / 2;
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.drawImage(img, dx, dy, dw, dh);
+  }
+
+  // ── Lerp helper ──
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  // ── Main animation tick ──
+  function tick() {
+    // Compute scroll fraction
+    const rect     = driver.getBoundingClientRect();
+    const driverTop = -rect.top;
+    const driverH   = driver.offsetHeight - window.innerHeight;
+    const fraction  = Math.max(0, Math.min(1, driverTop / driverH));
+
+    targetFrameIdx = fraction * (FRAME_COUNT - 1);
+
+    // Smooth lerp toward target
+    currentFrameIdx = lerp(currentFrameIdx, targetFrameIdx, 0.12);
+
+    drawFrame(currentFrameIdx);
+    progress.style.width = (fraction * 100) + '%';
+
+    rafId = requestAnimationFrame(tick);
+  }
+
+  // ── Start loading ──
+  preloadFrames();
+
+  /* ── INTERSECTION OBSERVER — fade-in sections ── */
+  const observe = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.opacity = '1';
+        e.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.feature-card, .stat, .detail-visual, .detail-body').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(30px)';
+    el.style.transition = 'opacity 0.7s ease, transform 0.7s ease';
+    observe.observe(el);
+  });
+</script>
+</body>
+</html>
